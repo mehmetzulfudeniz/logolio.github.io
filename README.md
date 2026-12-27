@@ -1,6 +1,5 @@
 # Logolio — EZ Browser
-100 logo arasından tur tur eleme yapın. Seçimler tarayıcıda saklanır. İsterseniz hedefi değiştirin, önceki tura dönün veya yeni seçim başlatın. Son tasarımı PNG olarak indirebilirsiniz.
 
-Müzik: Bu proje için oluşturulmuş özgün, sözsüz klasik tarzda çalışma müziği. Tarayıcı politikaları nedeniyle kullanıcı etkileşimiyle başlar; ses kapatılabilir.
+200 logo arasından istediğiniz sayıda logo seçin. Tek logo seçildiğinde doğrudan final, çoklu seçimde isteğe bağlı eleme turu. Yeni 100 tasarım ayrı filtreyle görüntülenir. Yerel kayıt, önceki tur, PNG indirme, konfeti ve özgün klasik oda müziği.
 
-GitHub Pages: Settings → Pages → Build and deployment → Source: GitHub Actions. `Deploy Logolio` iş akışı siteyi yayınlar. Alternatif olarak Deploy from a branch → main / (root) kullanılabilir.
+GitHub Pages: Settings → Pages → Build and deployment → Source: Deploy from a branch → main / (root). Alternatif olarak GitHub Actions kaynağı kullanılırsa Deploy Logolio iş akışı yayınlar.
