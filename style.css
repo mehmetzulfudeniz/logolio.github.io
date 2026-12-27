@@ -56,3 +56,5 @@ dialog,.winner{color:#ecf3ff;background:linear-gradient(145deg,#202d4e,#10192e);
 .admin-entry{color:#c5d2e8;font-size:.78rem;font-weight:650;text-decoration:none;border:1px solid #374766;border-radius:10px;padding:9px 11px;white-space:nowrap}.admin-entry:hover,.admin-entry:focus-visible{color:#78ebcc;border-color:#78ebcc}@media(max-width:600px){.admin-entry{font-size:.66rem;padding:7px 5px}}
 
 .lobby-admin{display:flex;justify-content:center;margin:14px 0}
+
+.share-help{max-width:540px;margin:16px auto 0;padding:14px;border:1px solid #344c65;background:#142238;border-radius:14px;color:#c5d3e2;text-align:center;font-size:.9rem;line-height:1.5}.share-help[hidden]{display:none}.share-help p{margin:0 0 10px;white-space:pre-line}.share-copy{border:1px solid #4e8b86;background:transparent;color:#91ead3;padding:10px 16px;border-radius:10px;font:inherit;font-weight:650;cursor:pointer}.share-copy:focus-visible{outline:2px solid #91ead3;outline-offset:3px}
