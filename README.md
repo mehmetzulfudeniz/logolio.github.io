@@ -1,5 +1,5 @@
 # Logolio — EZ Browser
 
-300 logo: 200 önceki tasarım, 25 referans, 75 yeni konsept. Oyuncular ad ve e-posta ile katılır, sınırsız seçimli eleme turları oluşturur veya tek seçimle finale geçer. Finalde konfeti, PNG indirme, paylaşım ve tek oy kaydı bulunur. Oyun ilerlemesi cihazda tutulur. Oylar ayrı özel veritabanına kaydedilir; e-posta doğrulaması yapılmaz, aynı yazılan e-posta ile ikinci oy engellenir.
+400 logo arasından özgürce seç, dilediğin kadar eleme turu yap ve tek bir finalist belirle. 100 yeni tasarımın yanı sıra önceki 300 tasarım korunmuştur. Katılımcı bilgileri bu tarayıcıda hatırlanır; çıkış yapılarak temizlenebilir. Final seçimi otomatik kaydedilir; geçici bağlantı kesintilerinde yeniden denenir. Sonuçta davet paylaşımı bulunur. PNG indirme arayüzü yalnızca ayrı özel yönetim panelindedir; herkese açık logo görsellerinin kopyalanması teknik olarak engellenemez.
 
-GitHub Pages: Settings → Pages → Build and deployment → Source: GitHub Actions → Deploy Logolio.
+GitHub Pages: Deploy Logolio iş akışı. CNAME özel alan adı korunur.

@@ -44,3 +44,8 @@ dialog,.winner{color:#ecf3ff;background:linear-gradient(145deg,#202d4e,#10192e);
 .winningbadge{background:#163b43;color:#7cf8d7}.votebox{margin:15px auto 22px;padding:18px;border:1px solid #3f5680;border-radius:16px;background:#101e38;max-width:440px}.votebox h3{margin:0 0 6px;font-size:20px}.vote-button{width:100%;margin-top:10px!important}.voteStatus{min-height:18px;font-size:13px;line-height:1.5;color:#8ef2d6;margin-top:9px}.winner .secondary{font-size:12px}
 @media(max-width:850px){.lobby{grid-template-columns:1fr;max-width:600px;gap:16px;padding:21px 18px 30px}.lobby-stage{min-height:0}.stage-copy h1{font-size:37px;letter-spacing:-1.4px}.stage-copy p{font-size:14px;line-height:1.5}.mascotstage{height:245px;min-height:0}.speech{right:2%;font-size:12px}.joincard{padding:23px}.playerName{display:none}}
 @media(max-width:420px){.lobby{padding:17px 12px 24px}.stage-copy h1{font-size:32px}.stage-copy p{font-size:13px}.mascotstage{height:210px}.joincard{padding:19px}.join-top{margin-bottom:16px}.topactions{gap:3px}.brand small{font-size:7px}.music{padding:7px 5px}.viewControls{gap:5px}.viewControls .tab{padding:8px;font-size:11px}}
+.winnerart.sprite{width:min(100%,340px);max-width:340px;aspect-ratio:1;height:auto;background-size:500% 200%;background-repeat:no-repeat;display:block;touch-action:pan-y}
+.winner .voteStatus{margin:18px auto;color:#c2cce5;font-weight:600;min-height:30px;line-height:1.45}
+.winner .voteStatus.saved{color:#78ebcc}
+.winner .share-button{display:block;width:min(100%,340px);margin:16px auto 0}
+.winner .share-button:disabled{opacity:.48;cursor:wait}
