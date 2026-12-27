@@ -39,3 +39,24 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Check custom domain DNS and HTTPS
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "GitHub Pages settings:"
+          gh api "repos/${GITHUB_REPOSITORY}/pages" --jq '{cname,html_url,https_enforced,build_type,https_certificate,status}' || true
+          echo "Authoritative nameservers:"
+          dig +short NS lumivexsoft.com
+          echo "Subdomain DNS:"
+          dig logolio.lumivexsoft.com CNAME +noall +answer +comments
+          dig logolio.lumivexsoft.com A +noall +answer +comments
+          dig logolio.lumivexsoft.com AAAA +noall +answer +comments
+          echo "Target DNS:"
+          dig mehmetzulfudeniz.github.io A +noall +answer +comments
+          echo "Public HTTPS:"
+          curl --max-time 15 --silent --show-error --head https://logolio.lumivexsoft.com/ || true
+          echo "Public HTTP:"
+          curl --max-time 15 --silent --show-error --head http://logolio.lumivexsoft.com/ || true
