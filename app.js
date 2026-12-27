@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const catalog=window.LOGOS,byId=new Map(catalog.map(v=>[v.id,v])),all=catalog.map(v=>v.id);
-const API_BASE='https://logolio-ez-votes.mehmetzulfudeniz.chatgpt.site';
+const API_BASE=window.LOGOLIO_API_BASE||'/api';
 const SESSION_KEY='logolio-arena-session-v3',REMEMBER_KEY='logolio-arena-remember-v5';
 const total=all.length;
 const initial=()=>({round:1,remaining:[...all],selected:[],history:[],winner:null,volume:35,musicEnabled:true,voted:null,voteRequestId:null,voteConflict:false});
