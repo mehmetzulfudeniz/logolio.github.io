@@ -24,7 +24,8 @@ jobs:
       - name: Prepare site
         run: |
           mkdir -p _site
-          cp index.html style.css app.js gallery.js _site/
+          cp index.html style.css app.js gallery.js canonical.js _site/
+          cp -R admin _site/admin
           cp -R assets _site/assets
           if [ -f CNAME ]; then cp CNAME _site/CNAME; fi
           touch _site/.nojekyll
@@ -39,6 +40,13 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Enforce HTTPS on GitHub Pages
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --method PUT "repos/${GITHUB_REPOSITORY}/pages" -F https_enforced=true
 
       - name: Check custom domain DNS and HTTPS
         if: always()
@@ -60,3 +68,4 @@ jobs:
           curl --max-time 15 --silent --show-error --head https://logolio.lumivexsoft.com/ || true
           echo "Public HTTP:"
           curl --max-time 15 --silent --show-error --head http://logolio.lumivexsoft.com/ || true
+
