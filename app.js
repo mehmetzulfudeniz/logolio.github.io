@@ -66,11 +66,67 @@ function updatePreview(){if(!$('preview').open||viewing===null)return;$('preview
 function go(dir){let idx=state.remaining.indexOf(viewing)+dir;if(idx>=0&&idx<state.remaining.length){viewing=state.remaining[idx];updatePreview()}}
 $('prevLogo').onclick=()=>go(-1);$('nextLogo').onclick=()=>go(1);$('pickPreview').onclick=()=>toggle(viewing);$('closePreview').onclick=()=>$('preview').close();
 document.addEventListener('keydown',e=>{if($('preview').open){if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1);if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle(viewing)}}});
-function showWinner(){if(!state.winner)return;const art=$('winnerArt');Object.assign(art.style,bg(state.winner));art.setAttribute('aria-label','Seçilen logo '+n(state.winner));}
-function renderVote(){const status=$('voteStatus'),done=state.voted===state.winner,conflict=state.voteConflict;status.textContent=done?'✓ Oyunuz başarıyla kaydedildi.':conflict?'Bu e-posta ile daha önce oy kullanılmış. Yeni oy kaydedilmedi.':voting?'Oyunuz kaydediliyor…':'Oyunuz otomatik olarak kaydedilecek.';status.classList.toggle('saved',done);$('share').disabled=!(done||conflict);}
+function showWinner(){if(!state.winner)return;const art=$('winnerArt');Object.assign(art.style,bg(state.winner));art.setAttribute('aria-label','Seçilen logo '+n(state.winner));prepareShareCard(state.winner);}
+function renderVote(){const status=$('voteStatus'),done=state.voted===state.winner,conflict=state.voteConflict;status.textContent=done?'✓ Oyunuz başarıyla kaydedildi.':conflict?'Bu e-posta ile daha önce oy kullanılmış. Yeni oy kaydedilmedi.':voting?'Oyunuz kaydediliyor…':'Oyunuz otomatik olarak kaydedilecek.';status.classList.toggle('saved',done);updateShareButton();}
 async function refreshToken(p){const result=await api('/join',{name:p.name,email:p.email,consent:true,participantConsent:true});if(result.player!==p.player)throw Error('Oturum doğrulanamadı.');p.token=result.token;if(profile===p)remember(p);}
 async function autoVote(){if(!profile||!state.winner||state.voted||state.voteConflict||voting)return;clearTimeout(retryTimer);const p=profile,id=state.winner;if(!state.voteRequestId){state.voteRequestId=crypto.randomUUID();save();}const requestId=state.voteRequestId;voting=true;renderVote();try{if(!p.token)await refreshToken(p);let result;try{result=await api('/vote',{token:p.token,name:p.name,email:p.email,logoId:id,requestId});}catch(e){if(e.status!==401)throw e;await refreshToken(p);result=await api('/vote',{token:p.token,name:p.name,email:p.email,logoId:id,requestId});}if(profile!==p||state.winner!==id)return;state.voted=result.logoId??id;state.winner=state.voted;state.remaining=[state.voted];state.selected=[];retryCount=0;save();showWinner();$('winnerTitle').textContent=label(state.winner);renderVote();}catch(err){if(profile!==p||state.winner!==id)return;if(err.status===409){state.voteConflict=true;save();renderVote();}else{$('voteStatus').textContent='Bağlantı sorunu. Oyunuz otomatik olarak yeniden gönderilecek.';retryTimer=setTimeout(autoVote,Math.min(30000,3000*2**Math.min(retryCount++,4)));}}finally{voting=false;if(profile!==p&&profile&&state.winner)autoVote();}}
-$('share').onclick=async()=>{let message='Ben EZ Browser\'ın yeni logosu için seçimimi yaptım! Şimdi sıra sende. 500 tasarım arasından favorini seç, sen de markamızın geleceğine katkıda bulun. ✨';const url='https://logolio.lumivexsoft.com/';try{if(navigator.share){await navigator.share({title:'EZ Browser · Logonu seç',text:message,url});}else {await navigator.clipboard.writeText(message+' '+url);msg('Davet bağlantısı kopyalandı.')}}catch(e){if(e.name!=='AbortError')msg('Paylaşım açılamadı.')}};
+// Prepare the selected design before a click so native mobile sharing retains
+// the browser's transient user activation. Never include the participant's PII.
+let shareCardId=null,shareImage=null,shareFile=null,sharePreparing=false,shareBusy=false,shareFileRejected=false;
+const SHARE_URL='https://logolio.lumivexsoft.com/';
+function shareCopy(id){return "Ben EZ Browser’ın yeni logosu için seçimimi yaptım! ✨\nSeçimim: "+label(id)+"\n500 tasarımın hepsi burada. Şimdi sıra sende!";}
+function updateShareButton(){const btn=$('share');const ready=state.winner&&(state.voted===state.winner||state.voteConflict);btn.disabled=!ready||sharePreparing||shareBusy;btn.textContent=sharePreparing?'Paylaşım görseli hazırlanıyor…':shareBusy?'Paylaşım açılıyor…':'Sonucu paylaş';}
+function loadShareAtlas(path){return new Promise((resolve,reject)=>{const img=new Image();const timer=setTimeout(()=>{img.onload=null;img.onerror=null;reject(Error('Logo yükleme süresi doldu'));},12000);img.onload=()=>{clearTimeout(timer);resolve(img)};img.onerror=()=>{clearTimeout(timer);reject(Error('Logo yüklenemedi'))};img.src=path;});}
+function canvasBlob(canvas){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error('Görsel oluşturulamadı')),'image/png'));}
+function drawRound(ctx,x,y,w,h,r,fill){ctx.beginPath();if(typeof ctx.roundRect==='function')ctx.roundRect(x,y,w,h,r);else{ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}ctx.fillStyle=fill;ctx.fill();}
+async function createShareImage(id){
+ const design=byId.get(id),atlas=await loadShareAtlas(design.atlas);
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1080;const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas bulunamadı');
+ const g=ctx.createLinearGradient(0,0,1080,1080);g.addColorStop(0,'#0d1829');g.addColorStop(.55,'#18284b');g.addColorStop(1,'#0d2935');ctx.fillStyle=g;ctx.fillRect(0,0,1080,1080);
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ ctx.fillStyle='#78ebcc';ctx.font='700 28px system-ui, sans-serif';ctx.fillText('LOGOLIO  /  EZ BROWSER',540,68);
+ ctx.fillStyle='#f7faff';ctx.font='700 54px system-ui, sans-serif';ctx.fillText('Ben seçimimi yaptım!',540,135);
+ ctx.save();ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=26;ctx.shadowOffsetY=12;drawRound(ctx,246,197,588,588,43,'#ffffff');ctx.restore();
+ const sw=atlas.naturalWidth/5,sh=atlas.naturalHeight/2,slot=design.slot;
+ // The gallery uses five columns and two rows; crop one exact design only.
+ ctx.drawImage(atlas,(slot%5)*sw,Math.floor(slot/5)*sh,sw,sh,261,212,558,558);
+ ctx.fillStyle='#a9b8d2';ctx.font='600 25px system-ui, sans-serif';ctx.fillText('LOGO '+n(id),540,820);
+ ctx.fillStyle='#fff';ctx.font='750 40px system-ui, sans-serif';ctx.fillText('500 tasarımın hepsi burada.',540,875);
+ ctx.fillStyle='#78ebcc';ctx.font='700 34px system-ui, sans-serif';ctx.fillText('Şimdi sıra sende!',540,927);
+ drawRound(ctx,174,964,732,70,23,'#20364f');ctx.fillStyle='#ebf7ff';ctx.font='600 33px system-ui, sans-serif';ctx.fillText('logolio.lumivexsoft.com',540,999);
+ return canvasBlob(canvas);
+}
+function prepareShareCard(id){
+ if(shareCardId===id)return;
+ shareCardId=id;shareImage=null;shareFile=null;sharePreparing=true;shareFileRejected=false;updateShareButton();
+ createShareImage(id).then(blob=>{if(shareCardId!==id)return;shareImage=blob;if(typeof File==='function')shareFile=new File([blob],'Logolio-Logo-'+n(id)+'.png',{type:'image/png'});}).catch(()=>{}).finally(()=>{if(shareCardId===id){sharePreparing=false;updateShareButton()}});
+}
+async function clipboardShare(text,blob){
+ if(blob&&navigator.clipboard?.write&&typeof ClipboardItem==='function'){
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob,'text/plain':new Blob([text],{type:'text/plain'})})]);msg('Logo görseli ve davet metni kopyalandı.');return}catch{}
+ }
+ if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(text);msg(blob?'Davet bağlantısı kopyalandı. Bu tarayıcı görsel kopyalamayı desteklemiyor.':'Davet bağlantısı kopyalandı.');return}
+ msg('Davet bağlantısı: '+SHARE_URL);
+}
+$('share').onclick=async()=>{
+ if(!state.winner||sharePreparing||shareBusy)return;
+ const id=state.winner,text=shareCopy(id),title='EZ Browser · Logolio',fullText=text+'\n'+SHARE_URL;
+ shareBusy=true;updateShareButton();
+ try{
+  const withFile=shareFile&&shareCardId===id&&!shareFileRejected?{title,text:fullText,files:[shareFile]}:null;
+  if(withFile&&typeof navigator.share==='function'&&typeof navigator.canShare==='function'&&navigator.canShare(withFile)){
+   // A URL written into both the image and accompanying text works even when
+   // a receiving app drops the dedicated Web Share URL field for files.
+   try{await navigator.share(withFile)}catch(e){if(e.name!=='AbortError'){shareFileRejected=true;msg('Görsel paylaşımı açılamadı. Tekrar dokunarak davet bağlantısını paylaşabilirsiniz.')} }
+  }else if(shareImage&&navigator.clipboard?.write&&typeof ClipboardItem==='function'&&!navigator.share){
+   await clipboardShare(fullText,shareImage);
+  }else if(typeof navigator.share==='function'){
+   const plain={title,text,url:SHARE_URL};await navigator.share(plain);
+   if(shareImage)msg('Bu cihaz görsel eklemeyi desteklemedi; davet bağlantısı paylaşıldı.');
+  }else await clipboardShare(fullText,shareImage);
+ }catch(e){if(e.name!=='AbortError')msg('Paylaşım açılamadı. Tekrar deneyebilirsiniz.')}
+ finally{shareBusy=false;updateShareButton()}
+};
 function resume(){if(profile&&state.winner){showWinner();autoVote();}}
 window.addEventListener('pageshow',resume);window.addEventListener('online',resume);document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume()});
 let confettiToken=0;function confetti(){let my=++confettiToken;if(window.matchMedia('(prefers-reduced-motion:reduce)').matches){msg('Kazanan belirlendi!');return}let can=$('confetti'),c=can.getContext('2d'),w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio||1,2);can.width=w*dpr;can.height=h*dpr;c.scale(dpr,dpr);let colors=['#61e9c2','#2686ff','#ffcc5c','#ff6c8a','#ffffff','#0e9a8d'];let pieces=Array.from({length:210},(_,i)=>({x:i%2?0:w,y:h*.18+Math.random()*h*.16,vx:(i%2?1:-1)*(2+Math.random()*10),vy:-Math.random()*8-3,g:.08+Math.random()*.18,a:Math.random()*6,s:4+Math.random()*6,spin:(Math.random()-.5)*.18,color:colors[i%colors.length]}));let start=performance.now();function tick(t){if(my!==confettiToken)return;c.clearRect(0,0,w,h);for(let p of pieces){p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.992;p.a+=p.spin;c.save();c.translate(p.x,p.y);c.rotate(p.a);c.fillStyle=p.color;c.fillRect(-p.s/2,-p.s/2,p.s,p.s*.58);c.restore()}if(t-start<4500)requestAnimationFrame(tick);else c.clearRect(0,0,w,h)}requestAnimationFrame(tick)}
