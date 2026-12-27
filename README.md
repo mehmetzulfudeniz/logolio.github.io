@@ -1,5 +1,5 @@
 # Logolio — EZ Browser
 
-200 logo arasından istediğiniz sayıda logo seçin. Tek logo seçildiğinde doğrudan final, çoklu seçimde isteğe bağlı eleme turu. Yeni 100 tasarım ayrı filtreyle görüntülenir. Yerel kayıt, önceki tur, PNG indirme, konfeti ve özgün klasik oda müziği.
+300 logo: 200 önceki tasarım, 25 referans, 75 yeni konsept. Oyuncular ad ve e-posta ile katılır, sınırsız seçimli eleme turları oluşturur veya tek seçimle finale geçer. Finalde konfeti, PNG indirme, paylaşım ve tek oy kaydı bulunur. Oyun ilerlemesi cihazda tutulur. Oylar ayrı özel veritabanına kaydedilir; e-posta doğrulaması yapılmaz, aynı yazılan e-posta ile ikinci oy engellenir.
 
-GitHub Pages: Settings → Pages → Build and deployment → Source: Deploy from a branch → main / (root). Alternatif olarak GitHub Actions kaynağı kullanılırsa Deploy Logolio iş akışı yayınlar.
+GitHub Pages: Settings → Pages → Build and deployment → Source: GitHub Actions → Deploy Logolio.
